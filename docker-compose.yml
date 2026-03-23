@@ -1,0 +1,42 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      # Backend IN Docker must talk to the ollama service name (never 127.0.0.1).
+      # .env OLLAMA_BASE_URL is for uvicorn on the host only; ignored here on purpose.
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434/v1
+      LLM_MODEL: ${LLM_MODEL:-llama3.2}
+      # Tranh HTTP_PROXY tren may host ep traffic noi bo di qua proxy -> Connection error
+      NO_PROXY: ollama,localhost,127.0.0.1
+      no_proxy: ollama,localhost,127.0.0.1
+      # --- OpenAI (set LLM_PROVIDER=openai in .env if you use cloud) ---
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_KEYS: ${OPENAI_API_KEYS:-}
+    depends_on:
+      - ollama
+    networks:
+      - app
+
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    # Host port: set OLLAMA_HOST_PORT=11435 in .env if 11434 is already used (e.g. Ollama on host)
+    ports:
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - app
+
+volumes:
+  ollama_data:
+
+networks:
+  app:
+    driver: bridge

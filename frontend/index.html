@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini OpenClaw</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 760px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input {
+      flex: 1;
+      padding: 10px;
+    }
+    button {
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    pre {
+      background: #111;
+      color: #e5e7eb;
+      min-height: 240px;
+      padding: 12px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h2>Mini OpenClaw Chat</h2>
+
+  <div class="row">
+    <input id="msg" placeholder="Type message..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <pre id="chat"></pre>
+
+  <script>
+    async function sendMessage() {
+      const input = document.getElementById("msg");
+      const chat = document.getElementById("chat");
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      chat.innerText += "\nYou: " + msg;
+      input.value = "";
+
+      try {
+        const res = await fetch("http://localhost:8000/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg })
+        });
+
+        if (!res.ok) {
+          throw new Error("API error " + res.status);
+        }
+
+        const data = await res.json();
+        chat.innerText += "\nAI: " + data.response + "\n";
+      } catch (err) {
+        chat.innerText += "\nAI: Khong goi duoc backend. " + err.message + "\n";
+      }
+    }
+  </script>
+</body>
+</html>
